@@ -1,8 +1,10 @@
-# Harness — Internal Wiki
+# Harness — Wiki
 
-A native macOS developer tool that drives an iOS Simulator with an AI agent so you can run real-user-style tests against an in-development iOS app. Goal in plain language; persona; an agent that reads screenshots and acts; a replayable log of what happened and where the experience fell down.
+A native macOS developer tool that drives an **iOS Simulator, a macOS app, or a web app** with an AI agent so you can run real-user-style tests against in-development software. Goal in plain language; persona; an agent that reads the screen and acts; a replayable log of what happened and where the experience fell down.
 
-This wiki is the in-tree reference for **where things live, why they work that way, and how to extend them**. It's maintained per-PR alongside code. For the philosophy and "what it is for whom," see `docs/PRD.md`. For development standards, see `standards/INDEX.md`.
+> **v0.1.0 shipped 2026-05-05** — multi-platform alpha. iOS / macOS / web all wired end-to-end. See [the release](https://github.com/awizemann/harness/releases/tag/v0.1.0).
+
+This wiki is the dev reference for **where things live, why they work that way, and how to extend them**. It's maintained per-PR alongside code. For development standards, see [`standards/`](https://github.com/awizemann/harness/tree/main/standards).
 
 ## Quick links
 
@@ -32,8 +34,16 @@ This wiki is the in-tree reference for **where things live, why they work that w
 
 ## Status
 
-Phase 0 — foundation and scaffolding. Application code lands in subsequent phases per `docs/ROADMAP.md`. Most pages on this wiki are scaffolds today and fill out as the corresponding code lands.
+**v0.1.0 alpha.** All three target platforms wired end-to-end. The milestones that landed in this release:
+
+- Phase 1 — `PlatformKind` discriminator on Application + SwiftData V3→V4 migration.
+- Phase 2 — `UXDriving` / `PlatformAdapter` abstraction layer; `IOSPlatformAdapter` wrapping the existing services; `MacOSPlatformAdapter` + `MacAppDriver` for macOS apps.
+- Phase 3 — `WebPlatformAdapter` + `WebDriver` for web apps via embedded `WKWebView`.
+- Compose Run is platform-aware: iOS shows a simulator picker; macOS shows the launch-target summary; web shows URL + viewport.
+- Applications list: single-click activates a row (no more multi-click "stick" weirdness).
+
+Known limits in v0.1: web is WebKit only (Chrome via CDP is a future opt-in); macOS needs Screen Recording permission; personas are shared across platforms (filter is a follow-up if it gets cluttered).
 
 ---
 
-P26-05-05 — migrated to GitHub Wiki_
+_Last updated: 2026-05-05 — v0.1.0 release_
