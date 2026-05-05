@@ -36,7 +36,7 @@ Harness's roadmap covers three target platforms, declared per-Application:
 |---|---|---|
 | `.iosSimulator` | **Live** | iOS Simulator via `simctl` + `XcodeBuilder` + WebDriverAgent. |
 | `.macosApp` | **Live (Phase 2)** | macOS apps via `CGEvent` + `CGWindowListCreateImage` (pre-built `.app` or `xcodebuild` macOS scheme). |
-| `.web` | Phase 3 | URLs in an embedded `WKWebView`. |
+| `.web` | **Live (Phase 3)** | URLs in an embedded `WKWebView`. |
 
 Phase 2 introduced the abstraction layer:
 
@@ -46,7 +46,9 @@ Phase 2 introduced the abstraction layer:
 - `RunCoordinator` dispatches through `PlatformAdapterFactory.make(for:services:)` — it no longer references `SimulatorDriving` or `XcodeBuilder` directly.
 - `AgentTools` split into `iOSToolDefinitions(cacheControl:)`, `macOSToolDefinitions(cacheControl:)`, `webToolDefinitions(cacheControl:)`. Each adapter advertises its own subset.
 - `docs/PROMPTS/platforms/<kind>.md` — per-platform context block prepended to the canonical iOS-flavoured system prompt for non-iOS runs.
-- `docs/PROMPTS/personas/<kind>-defaults.md` — per-platform persona library (Phase 2 ships macOS personas).
+- `docs/PROMPTS/personas/<kind>-defaults.md` — per-platform persona library (Phase 2 ships macOS personas; Phase 3 ships web personas).
+
+Phase 3 added `WebPlatformAdapter` driving an embedded `WKWebView` in an off-screen `NSWindow`. Input events go through `dispatchEvent` in the page (clicks, scroll, keyboard); navigation goes through `WKWebView.load` / `goBack` / `goForward` / `reload`. Browser-chrome shortcuts (Cmd+L, Cmd+T) won't work — that's a known v1 limit; the v2 CDP-backed adapter (Chrome) would lift it.
 
 The `Application` SwiftData model gained `platformKindRaw` (V3→V4 migration; `nil` resolves to `.iosSimulator`) plus per-platform optional fields (`macAppBundlePath`, `webStartURL` + viewport, etc.). `RunRecord` gained the same column so the history index renders the right per-row icon and Phase 2 / 3 replays can pick the right mirror view.
 
