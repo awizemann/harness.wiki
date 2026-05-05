@@ -35,8 +35,18 @@ Harness's roadmap covers three target platforms, declared per-Application:
 | Kind | Status | What Harness drives |
 |---|---|---|
 | `.iosSimulator` | **Live** | iOS Simulator via `simctl` + `XcodeBuilder` + WebDriverAgent. |
-| `.macosApp` | Phase 2 | macOS apps via `CGEvent` + `CGWindowListCreateImage` (pre-built `.app` or `xcodebuild` macOS scheme). |
+| `.macosApp` | **Live (Phase 2)** | macOS apps via `CGEvent` + `CGWindowListCreateImage` (pre-built `.app` or `xcodebuild` macOS scheme). |
 | `.web` | Phase 3 | URLs in an embedded `WKWebView`. |
+
+Phase 2 introduced the abstraction layer:
+
+- `Harness/Platforms/UXDriving.swift` — common driver protocol (`screenshot(into:)`, `execute(_:)`, `relaunchForNewLeg()`).
+- `Harness/Platforms/PlatformAdapter.swift` + `RunSession` — per-platform façade owning lifecycle, tool schema, and prompt context.
+- `IOSPlatformAdapter` wraps the existing `XcodeBuilder` + `SimulatorDriver` pieces. `MacOSPlatformAdapter` orchestrates the macOS launch / build / drive path.
+- `RunCoordinator` dispatches through `PlatformAdapterFactory.make(for:services:)` — it no longer references `SimulatorDriving` or `XcodeBuilder` directly.
+- `AgentTools` split into `iOSToolDefinitions(cacheControl:)`, `macOSToolDefinitions(cacheControl:)`, `webToolDefinitions(cacheControl:)`. Each adapter advertises its own subset.
+- `docs/PROMPTS/platforms/<kind>.md` — per-platform context block prepended to the canonical iOS-flavoured system prompt for non-iOS runs.
+- `docs/PROMPTS/personas/<kind>-defaults.md` — per-platform persona library (Phase 2 ships macOS personas).
 
 The `Application` SwiftData model gained `platformKindRaw` (V3→V4 migration; `nil` resolves to `.iosSimulator`) plus per-platform optional fields (`macAppBundlePath`, `webStartURL` + viewport, etc.). `RunRecord` gained the same column so the history index renders the right per-row icon and Phase 2 / 3 replays can pick the right mirror view.
 
