@@ -28,4 +28,22 @@ For per-feature wiring (Compose Run form, Replay leg sections, etc.) see [Adding
 
 ---
 
-P26-05-05 — migrated to GitHub Wiki_
+## Platform discriminator (Phase 1, 2026-05-05)
+
+Harness's roadmap covers three target platforms, declared per-Application:
+
+| Kind | Status | What Harness drives |
+|---|---|---|
+| `.iosSimulator` | **Live** | iOS Simulator via `simctl` + `XcodeBuilder` + WebDriverAgent. |
+| `.macosApp` | Phase 2 | macOS apps via `CGEvent` + `CGWindowListCreateImage` (pre-built `.app` or `xcodebuild` macOS scheme). |
+| `.web` | Phase 3 | URLs in an embedded `WKWebView`. |
+
+The `Application` SwiftData model gained `platformKindRaw` (V3→V4 migration; `nil` resolves to `.iosSimulator`) plus per-platform optional fields (`macAppBundlePath`, `webStartURL` + viewport, etc.). `RunRecord` gained the same column so the history index renders the right per-row icon and Phase 2 / 3 replays can pick the right mirror view.
+
+`ApplicationCreateView` shows a three-segment platform picker today; only iOS is selectable. The macOS and web segments carry "Coming soon" affordances and become live as Phase 2 / 3 ship.
+
+When a phase introduces a real adapter, the abstraction layer (`UXDriving`, `PlatformAdapter`) lands at the same time — `RunCoordinator` and `AgentLoop` are kept iOS-only until then to avoid premature abstraction.
+
+---
+
+_Last updated: 2026-05-05 — added platform discriminator section_
