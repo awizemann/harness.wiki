@@ -32,6 +32,9 @@ This wiki is the dev reference for **where things live, why they work that way, 
 - [Adding-a-Service](Adding-a-Service) — recipe for a new service
 - [Testing](Testing) — Swift Testing patterns specific to Harness
 
+### What's next
+- [Roadmap](Roadmap) — forward-looking ideas with summaries (the phase-by-phase shipping log lives in [`docs/ROADMAP.md`](https://github.com/awizemann/harness/blob/main/docs/ROADMAP.md))
+
 ## Status
 
 **v0.1.0 alpha.** All three target platforms wired end-to-end. The milestones that landed in this release:

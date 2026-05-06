@@ -7,6 +7,9 @@
 - [Workspace](Workspace)
 - [Glossary](Glossary)
 
+**Roadmap**
+- [Roadmap](Roadmap)
+
 **Agent**
 - [Agent-Loop](Agent-Loop)
 - [Tool-Schema](Tool-Schema)
