@@ -9,15 +9,19 @@ Swift Testing patterns specific to Harness. The general standard is [`../standar
 | `ProcessRunner` | Cancellation propagation, output capture, env injection, timeout | Integration tests against `/bin/sleep`, `/bin/echo`, fixtures in `Tests/Fixtures/` |
 | `XcodeBuilder` | Flag construction, error mapping, artifact path math | Mock `ProcessRunner`; unit-test the path resolver |
 | `SimulatorDriver` | Coordinate scaling, command formatting, daemon health logic | Mock `ProcessRunner`; unit-test scale conversion (`SimulatorDriverCoordinateTests`) |
-| `ClaudeClient` | Cache-control marking, error mapping, tool-call parsing | URLProtocol mock or a recorded fixture |
+| `ClaudeClient` / `OpenAIClient` / `GeminiClient` | Wire-format request shape, tool-call extraction, multi/zero-tool rejection, error mapping, cache-token usage decoding | URLProtocol mock (`WDAStubProtocol.session()` is reused) — see `OpenAIClientTests` + `GeminiClientTests` |
+| `ToolSchema` | Anthropic / OpenAI / Gemini shape projections agree on tool names; Gemini OpenAPI gotchas (uppercased types, no `additionalProperties`, non-empty properties) | Pure unit tests in `ToolSchemaShapesTests` + `ToolSchemaGeminiShapeTests` — no network |
+| `LLMShared` | Tool-name + JSON-blob → typed `ToolCall` decode, Int coercion from strings | `LLMSharedToolCallTests` |
 | `RunLogger` | JSONL append correctness, screenshot ordering, schema invariants | Round-trip test (write → parse → equality), corruption-tolerance tests |
-| `AgentLoop` | Loop logic, cycle detector, history compaction, budgets | Replay-based tests using `MockClaudeClient` |
+| `AgentLoop` | Loop logic, cycle detector, history compaction, budgets, parse-failure retry-hint propagation | Replay-based tests using `MockLLMClient` (the protocol-conformant fake at `Tests/HarnessTests/Mocks/MockLLMClient.swift`) |
+| `PersistedSettings` | Round-trip + legacy-file decode + nil-roundtrip on the optional fields | `PersistedSettingsTests` |
+| Per-model token-budget table | Every model has a default; default ≤ max; resolution + clamping in the VM | `AgentModelTokenBudgetTests` |
 | ViewModels | State transitions, error mapping | Inject mocks; assert on published `@Observable` state |
 | Views | Smoke previews; key-state snapshots only | `#Preview` blocks; no pixel tests |
 
 ## Replay-based agent tests (the killer pattern)
 
-Record a real run via `MockClaudeClient.recordingMode`. Save the (request, response) pairs to a JSON fixture. In tests, the fixture replays — the loop sees identical responses and takes identical actions. Assertions are on the resulting `RunOutcome`, friction count, step count.
+Record a real run via `MockLLMClient` (`.sequence` or `.lookup` modes). Save the (request, response) pairs to a JSON fixture. In tests, the fixture replays — the loop sees identical responses and takes identical actions. Assertions are on the resulting `RunOutcome`, friction count, step count.
 
 Use cases:
 

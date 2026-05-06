@@ -1,6 +1,6 @@
 # Core Services
 
-The services in this layer are the data-and-side-effects bridge between the iOS Simulator / Anthropic API / filesystem and the SwiftUI features. Update this table as services land.
+The services in this layer are the data-and-side-effects bridge between the iOS Simulator / LLM providers / filesystem and the SwiftUI features. Update this table as services land.
 
 Status legend: ⏳ planned · 🚧 in progress · ✅ shipped.
 
@@ -14,8 +14,12 @@ Status legend: ⏳ planned · 🚧 in progress · ✅ shipped.
 | ✅ | `WDARunner` | `Harness/Services/WDARunner.swift` | `actor` | Manages the lifecycle of the `xcodebuild test-without-building` process that hosts WDA inside the simulator. Cancellation flows through the streaming task → SIGTERM. |
 | ✅ | `WDAClient` | `Harness/Services/WDAClient.swift` | `actor` | URLSession HTTP client for WDA's W3C / `/wda/*` endpoints. Retries 5xx + connection-refused. Tested with URLProtocol stubs. |
 | ✅ | `SimulatorWindowController` | `Harness/Services/SimulatorWindowController.swift` | `Sendable struct` | Hides / unhides Simulator.app's macOS window during runs via `NSWorkspace.runningApplications`. |
-| ✅ | `ClaudeClient` | `Harness/Services/ClaudeClient.swift` | `actor` | Anthropic SDK wrapper. Single-shot `step(_:)` with prompt caching markers and full tool-call parsing. Wrapped by `AgentLoop`. See [Claude-Client](Claude-Client) and [`../standards/07-ai-integration.md`](https://github.com/awizemann/harness/blob/main/standards/07-ai-integration.md). |
-| ✅ | `KeychainStore` | `Harness/Services/KeychainStore.swift` | `Sendable struct` | Thin wrapper around `SecItemAdd` / `SecItemUpdate` / `SecItemCopyMatching` / `SecItemDelete`. Convenience methods for the Anthropic key (service `com.harness.anthropic`, account `default`). |
+| ✅ | `ClaudeClient` | `Harness/Services/ClaudeClient.swift` | `actor` | Anthropic implementation of `LLMClient`. Single-shot `step(_:)` with explicit `cache_control: ephemeral` markers and full tool-call parsing. See [Claude-Client](Claude-Client). |
+| ✅ | `OpenAIClient` | `Harness/Services/OpenAIClient.swift` | `actor` | OpenAI Chat Completions implementation of `LLMClient`. `Bearer` auth, `image_url` content blocks, `tool_choice: required`, parses string-encoded `function.arguments`. Automatic prompt cache (50% off at ≥1024 tokens). |
+| ✅ | `GeminiClient` | `Harness/Services/GeminiClient.swift` | `actor` | Google `generateContent` implementation of `LLMClient`. `x-goog-api-key` auth, `inlineData` parts, `systemInstruction` + `toolConfig.functionCallingConfig.mode = "ANY"`. Implicit caching on 2.5+ (90% off). |
+| ✅ | `LLMClientFactory` | `Harness/Services/LLMClientFactory.swift` | `enum` (static) | Picks the right `LLMClient` for a run's `ModelProvider`. Hands back a fresh client per run so token-usage accounting + cycle-detector window reset cleanly. |
+| ✅ | `LLMShared` | `Harness/Services/LLMShared.swift` | `enum` (static) | Provider-neutral helpers used by every `LLMClient` impl. `toolCall(name:inputData:)` decodes a tool-name + JSON blob into a typed `ToolCall`; `intValue(_:)` coerces string-encoded numbers. |
+| ✅ | `KeychainStore` | `Harness/Services/KeychainStore.swift` | `Sendable struct` | Thin wrapper around `SecItemAdd` / `SecItemUpdate` / `SecItemCopyMatching` / `SecItemDelete`. Per-provider conveniences via `readKey(for:)` / `writeKey(_:for:)` / `deleteKey(for:)` keyed by `ModelProvider` (services `com.harness.{anthropic,openai,google}`, account `default`). Legacy `readAnthropicAPIKey()` shim kept for back-compat. |
 | ✅ | `RunLogger` | `Harness/Services/RunLogger.swift` | `actor` | Append-only JSONL writer + screenshot dump per run. One actor per active run. Per-row `synchronize()`. Order-invariant (single `runStarted`, terminal `runCompleted`). See [Run-Logger](Run-Logger) and [`../standards/14-run-logging-format.md`](https://github.com/awizemann/harness/blob/main/standards/14-run-logging-format.md). |
 | ✅ | `RunLogParser` | `Harness/Services/RunLogParser.swift` | `enum` (static) | Reads JSONL back into typed `DecodedRow`s. Tolerates trailing partial rows. `validateInvariants(_:)` checks step monotonicity + run-start/end positions. |
 | ✅ | `RunHistoryStore` | `Harness/Services/RunHistoryStore.swift` | `actor` | SwiftData container for `RunRecord` + `ProjectRef`. Skeleton-first insert + `markCompleted` update. In-memory variant for tests via `RunHistoryStore.inMemory()`. |
@@ -29,7 +33,7 @@ These also landed alongside the services, supporting the layer above:
 
 - `Harness/Core/HarnessPaths.swift` — every filesystem path constant. The single source of truth for `~/Library/Application Support/Harness/...`.
 - `Harness/Core/Models.swift` — domain types: `GoalRequest`, `ProjectRequest`, `SimulatorRef`, `Step`, `ToolCall`, `ToolKind`, `ToolInput`, `ToolResult`, `FrictionEvent`, `FrictionKind`, `Verdict`, `RunOutcome`, `RunEvent`, `UserApproval`. Naming matches [Glossary](Glossary) exactly.
-- `Harness/Tools/AgentTools.swift` — `ToolSchema.toolDefinitions(cacheControl:)`, the Anthropic tool schema. Pinned by `AgentToolsSchemaTests`.
+- `Harness/Tools/AgentTools.swift` — `CanonicalTool` + `ToolSchema.canonical(platform:)` (provider-neutral) and per-provider shape translators (`anthropicShape`, `openAIShape`, `geminiShape`). The Gemini translator uppercases JSON Schema types and strips `additionalProperties` for the strict OpenAPI parser. Pinned by `AgentToolsSchemaTests` + `ToolSchemaShapesTests` + `ToolSchemaGeminiShapeTests`.
 
 ## Phase 3 (still planned)
 

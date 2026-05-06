@@ -8,7 +8,7 @@ The mechanical detail lives in [`../standards/13-agent-loop.md`](https://github.
 |---|---|
 | Per-step decision (the loop body) | `Harness/Domain/AgentLoop.swift` |
 | Orchestration (build/install/screenshot/log around the loop) | `Harness/Domain/RunCoordinator.swift` |
-| LLM API call | `Harness/Services/ClaudeClient.swift` (production) / `Tests/HarnessTests/Mocks/MockLLMClient.swift` (replay tests) |
+| LLM API call | `LLMClientFactory.client(for:keychain:)` returns one of `ClaudeClient` / `OpenAIClient` / `GeminiClient` per the run's `ModelProvider`; `Tests/HarnessTests/Mocks/MockLLMClient.swift` for replay tests |
 | Tool schema (model-facing contract) | `Harness/Tools/AgentTools.swift` (+ [Tool-Schema](Tool-Schema)) |
 | System prompt + persona defaults + friction vocab | `docs/PROMPTS/*.md`, loaded via `Harness/Core/PromptLibrary.swift` |
 
@@ -48,16 +48,20 @@ Why dHash and not exact equality: simulator status-bar overrides remove most chr
 
 ### Parse-failure retry
 
-When the model emits a tool call that doesn't match the schema (`ClaudeError.invalidToolCall` or `.unknownTool`), the loop retries up to 2 times. Each retry reissues the request — the next call ideally produces a valid tool call. After 2 retries, the loop throws `AgentLoopError.parseFailureExhausted` and the run blocks.
+The loop catches three `LLMError` cases and retries up to 2 times:
 
-(Phase 1 ClaudeClient surfaces these errors but Phase 2 doesn't yet inject "your last call was malformed" feedback into history. That's a small Phase 3 follow-up.)
+- `.invalidToolCall(detail:)` — the response was structurally wrong (couldn't parse tool args, or the model emitted multiple tool calls when the loop expects exactly one).
+- `.unknownTool(name:)` — the model called a tool we don't advertise.
+- `.noToolCallReturned` — the model punted to plain text instead of calling any tool.
+
+On retry, the prior failure detail is ferried back to the model via `LLMStepRequest.retryHint` — the next call's user message gets a `"Your previous response was rejected: <detail>. Emit exactly one tool call."` prefix. Without this, cheaper models (GPT-4.1 Nano, Gemini Flash Lite, sometimes Haiku) loop on the same mistake until the cap. After 2 retries, the loop throws `AgentLoopError.parseFailureExhausted` and the run blocks.
 
 ### Step + token budgets
 
-- **Step budget** (default 40, range 5–200, ceiling enforced at 200) — exceeded → `mark_goal_done(blocked, "step budget exhausted ...")`.
-- **Token budget** (default 250k input for Opus, 1M for Sonnet) — exceeded → `mark_goal_done(blocked, "token budget exhausted ...")`.
+- **Step budget** (default 40, range 5–200, ceiling 200; **`stepBudget == 0` means unlimited**) — exceeded → `mark_goal_done(blocked, "step budget exhausted ...")`.
+- **Token budget** — resolved per-run from per-run override → `AppState.defaultTokenBudget` global override → `AgentModel.defaultTokenBudget` per-model default, then clamped to `AgentModel.maxTokenBudget`. Exceeded → `mark_goal_done(blocked, "token budget exhausted ...")`.
 
-Both checks happen at the top of every iteration, before any work. If the loop is mid-step when it would trip, it finishes that step and bails on the next iteration's check.
+Both checks happen at the top of every iteration, before any work. If the loop is mid-step when it would trip, it finishes that step and bails on the next iteration's check. Unlimited steps (`stepBudget == 0`) skips only the step-budget short-circuit; the token budget + cycle detector remain the safety rails.
 
 ## Friction taxonomy
 

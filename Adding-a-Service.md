@@ -77,7 +77,7 @@ Run [`../standards/AUDIT_CHECKLIST.md`](https://github.com/awizemann/harness/blo
 - `ToolLocator` — TBD
 - `XcodeBuilder` — TBD
 - `SimulatorDriver` — TBD
-- `ClaudeClient` — TBD
+- `ClaudeClient` / `OpenAIClient` / `GeminiClient` — see [Claude-Client](Claude-Client). Each conforms to `LLMClient`; wire-format details live in the per-client file. Tool-name → typed `ToolCall` decode is shared via `LLMShared`. Provider dispatch is `LLMClientFactory.client(for:keychain:)`.
 - `RunLogger` — TBD
 - `RunHistoryStore` — TBD
 - `KeychainStore` — TBD

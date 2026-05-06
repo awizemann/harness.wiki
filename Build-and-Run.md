@@ -11,7 +11,7 @@ How to build Harness from source.
 | Command Line Tools | `xcode-select --install` |
 | Homebrew | https://brew.sh |
 | `xcodegen` | `brew install xcodegen` — used to generate `Harness.xcodeproj` from `project.yml` |
-| Anthropic API key | https://console.anthropic.com — added via the first-run wizard; for headless dev, set via `security add-generic-password -s com.harness.anthropic -a default -w <key>` |
+| At least one LLM provider key | Pick one or more: [Anthropic](https://console.anthropic.com), [OpenAI](https://platform.openai.com), [Google AI Studio](https://aistudio.google.com). Added via Settings; one Keychain entry per provider (`com.harness.anthropic` / `com.harness.openai` / `com.harness.google`, account `default`). For headless dev: `security add-generic-password -s com.harness.<provider> -a default -w <key>`. |
 
 Harness drives the simulator via WebDriverAgent, which is vendored as a git submodule under `vendor/WebDriverAgent`. After cloning:
 
@@ -96,7 +96,7 @@ The project uses Xcode's modern file-system-synchronized groups (via xcodegen's 
 | "WebDriverAgent did not become ready" | First WDA build still compiling, or xcodebuild test runner crashed | Wait ~1–2 min on first run; check the `build.log` under the WDA cache dir |
 | "Failed to boot simulator" | Sim already booted in Xcode and grabbing focus | Quit Simulator.app, retry — though `SimulatorDriver.boot` is idempotent and tolerates the already-booted state |
 | "Build failed: signing required" | Project's xcconfig requires a dev team | `XcodeBuilder` passes `CODE_SIGNING_ALLOWED=NO` and surfaces a typed `BuildFailure.signingRequired`. See [Xcode-Builder](Xcode-Builder). |
-| "Authentication failed" from Claude | API key bad/expired or absent | Settings → API Key (Phase 3) or `security add-generic-password -s com.harness.anthropic -a default -w <key>` for Phase 1 dev |
+| "LLM API authentication failed" | API key bad / expired / missing for the selected provider | Settings → API keys → check the active provider's row, or `security add-generic-password -s com.harness.<provider> -a default -w <key>` for headless setups |
 | Test target fails to build with "ambiguous type lookup" | Naming collision between Harness and HarnessDesign — most likely your new type collides with a `Preview*` placeholder | Rename the placeholder, not the production type. See `HarnessDesign/Mocks/PreviewData.swift` for examples. |
 
 ## Project layout (Phase 1)
@@ -110,14 +110,18 @@ Harness/
 ├── Services/
 │   ├── ProcessRunner.swift            the only owner of Process()
 │   ├── ToolLocator.swift              resolves xcrun/xcodebuild/brew paths
-│   ├── KeychainStore.swift            Anthropic API key store
+│   ├── KeychainStore.swift            Per-provider API key store (Anthropic / OpenAI / Google)
 │   ├── XcodeBuilder.swift             xcodebuild wrapper
 │   ├── SimulatorDriver.swift          simctl + WDA wrapper, coord scaling
 │   ├── WDABuilder.swift               builds + caches WebDriverAgent xctestrun
 │   ├── WDARunner.swift                xcodebuild test-without-building lifecycle
 │   ├── WDAClient.swift                URLSession HTTP client for WDA
 │   ├── SimulatorWindowController.swift hides Simulator.app during runs
-│   └── ClaudeClient.swift             Anthropic API wrapper, single-shot
+│   ├── ClaudeClient.swift             Anthropic implementation of LLMClient
+│   ├── OpenAIClient.swift             OpenAI Chat Completions implementation of LLMClient
+│   ├── GeminiClient.swift             Google generateContent implementation of LLMClient
+│   ├── LLMClientFactory.swift         Picks a client per RunRequest.model.provider
+│   └── LLMShared.swift                Shared canonical-tool decode + helpers
 ├── Tools/AgentTools.swift        tool schema (model-facing contract)
 └── Resources/Harness.entitlements
 ```
