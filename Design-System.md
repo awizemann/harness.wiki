@@ -55,7 +55,8 @@ Every primitive ships with a `#Preview`; the "Used by" column is the production 
 | `ToolCallChip` | `HarnessDesign/Primitives/ToolCallChip.swift` | StepFeedCell, RunReplay step detail |
 | `VerdictPill` | `HarnessDesign/Primitives/VerdictPill.swift` | RunHistory rows, RunReplay header |
 | `FrictionTag` | `HarnessDesign/Primitives/FrictionTag.swift` | RunSession friction rows, RunReplay step detail, FrictionReport cards |
-| `SimulatorMirrorView` | `HarnessDesign/Primitives/SimulatorMirrorView.swift` | RunSession (live mirror with last-tap dot) |
+| `SimulatorMirrorView` | `HarnessDesign/Primitives/SimulatorMirrorView.swift` | RunSession (live mirror with last-tap dot) — iOS / macOS platforms |
+| `WebMirrorView` | `HarnessDesign/Primitives/WebMirrorView.swift` | RunSession + RunReplay for web platform — flat panel with browser chrome (URL pill, lock glyph, back/forward/refresh affordances) instead of a device bezel; lets a 1280×1600 viewport fill the full middle column. |
 | `ApprovalCard` | `HarnessDesign/Primitives/ApprovalCard.swift` | RunSession (step mode, via `ApprovalCardWrapper`) |
 | `PersonaGoalForm` | `HarnessDesign/Primitives/PersonaGoalForm.swift` | Available; GoalInput currently inlines the equivalent fields |
 | `SegmentedToggle<T>` | `HarnessDesign/Primitives/SegmentedToggle.swift` | RunHistory verdict filter |
@@ -99,4 +100,4 @@ See [`../standards/05-design-system.md §10`](https://github.com/awizemann/harne
 
 ---
 
-_Last updated: 2026-05-04 — RunHistory now uses the list/detail layout, FrictionReport shipped as the fourth sidebar section. Out-of-scope follow-ups tracked in [`docs/DESIGN_BACKLOG.md`](https://github.com/awizemann/harness/blob/main/docs/DESIGN_BACKLOG.md)._
+_Last updated: 2026-05-07 — added `WebMirrorView` primitive (web runs now use a flat browser chrome, not a device bezel). Out-of-scope follow-ups tracked in [`docs/DESIGN_BACKLOG.md`](https://github.com/awizemann/harness/blob/main/docs/DESIGN_BACKLOG.md)._

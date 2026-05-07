@@ -74,6 +74,7 @@ Full taxonomy in [`../docs/PROMPTS/friction-vocab.md`](https://github.com/awizem
 | `unresponsive` | Model | Interacted, no visible response. |
 | `confusing_copy` | Model | Body / alert / error text was hard to parse. |
 | `unexpected_state` | Model | Saw a state the agent didn't expect from its last action. |
+| `auth_required` | Model | Hit a login wall the run can't pass — staged credential missing or doesn't unlock the surface. V5+. |
 | `agent_blocked` | Loop (synthesized) | Budget exhausted, cycle detected, or parse-retry exhausted. |
 
 ## Replay-based testing

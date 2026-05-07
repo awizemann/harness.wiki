@@ -18,7 +18,7 @@ Run directories are portable — copy or zip and replay anywhere.
 
 ## JSONL row kinds
 
-Every row is a complete JSON object on a single line. Common fields: `schemaVersion` (`1` for pre-Phase-E logs, `2` for current logs), `runId`, `ts` (ISO 8601 UTC), `kind`.
+Every row is a complete JSON object on a single line. Common fields: `schemaVersion` (`1` pre-Phase-E, `2` Phase E+, `3` V5+ — credential metadata on `run_started` and `fill_credential` tool calls), `runId`, `ts` (ISO 8601 UTC), `kind`. The parser accepts all three; unknown versions throw.
 
 Phase E added two row kinds: `leg_started` and `leg_completed`. Single-action runs synthesize one of each so every run's JSONL has at least one leg sandwich around its step rows. Chain runs emit one pair per leg; aborted-after-failure legs get a `leg_completed` with `verdict: "skipped"`. v1 logs (which carry no leg rows at all) read back as one virtual leg; the parser's `legViews(from:)` does that synthesis transparently.
 
@@ -124,6 +124,16 @@ User-rejected variant (step mode):
 - Every `screenshot` field references a file present in the directory.
 
 The parser tolerates trailing partial lines (a crashed Harness leaves a valid prefix).
+
+## Credential redaction *(v3 invariants)*
+
+Three guarantees the JSONL format enforces for runs that stage a credential:
+
+1. **No password in any row.** `tool_call.input` for the `fill_credential` tool is exactly `{"field": "username"}` or `{"field": "password"}` — the value is intentionally absent. The driver synthesises the typed text from a `CredentialBinding` it caches in memory and never serialises.
+2. **No password in the system prompt.** The `{{CREDENTIALS}}` block injected into the prompt lists `label + username` only — even when a credential is staged.
+3. **Screenshots rely on platform secure-text-entry.** iOS `SecureField`, macOS `NSSecureTextField`, and HTML `<input type="password">` mask the value visually. An unusual SUT that doesn't use secure-text-entry could leak a password into a captured PNG; we don't claim to defend against that.
+
+A grep over a run's `events.jsonl` for any password value should return zero hits. The standard's audit checklist (§8) includes this check.
 
 ## Versioning
 

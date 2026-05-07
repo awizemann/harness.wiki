@@ -67,6 +67,22 @@ type(
 )
 ```
 
+### `fill_credential` *(V5+)*
+
+Type the run's pre-staged credential into the currently-focused text field. Picks which slot to fill via `field`. The actual value lives outside the agent's context — the agent picks the slot, the runtime substitutes the configured value at type time. **The password value is never visible to the agent.**
+
+Available on iOS, macOS, and web. Use only when the system prompt's `{{CREDENTIALS}}` block lists a staged credential. If no credential is staged and the agent encounters a login wall, it should emit `note_friction(kind: "auth_required", ...)` instead.
+
+```
+fill_credential(
+  field: "username" | "password",
+  observation: string,
+  intent: string
+)
+```
+
+The corresponding `tool_call.input` in the JSONL is exactly `{"field": "username"}` or `{"field": "password"}` — no value, ever. See [Run-Replay-Format](Run-Replay-Format) § Credential redaction.
+
 ### `press_button`
 
 Press a hardware-style button on the simulator.
