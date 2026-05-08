@@ -100,50 +100,36 @@ The standard QA workaround — *use a test account without 2FA* — works for ma
 
 **Related:** [Tool-Schema](Tool-Schema), [Agent-Loop](Agent-Loop), [`Harness/Platforms/Web/WebDriver.swift`](https://github.com/awizemann/harness/blob/main/Harness/Platforms/Web/WebDriver.swift) (dispatchType — reuse for typing the supplied value), [`HarnessDesign/Primitives/ApprovalCard.swift`](https://github.com/awizemann/harness/blob/main/HarnessDesign/Primitives/ApprovalCard.swift) (visual precedent), [`standards/14-run-logging-format.md`](https://github.com/awizemann/harness/blob/main/standards/14-run-logging-format.md) (redaction rule for `secret: true` mirrors the password rule).
 
-### Hide Set-of-Mark badges from human-visible surfaces *(0.3.x point release)*
+### Hide Set-of-Mark badges from human-visible surfaces
 
-**Status:** 📝 idea
+**Status:** ✅ shipped (v0.3.1)
 
-**Summary:** Save the raw unmarked snapshot to disk; draw the numbered SOM badges only on an in-memory copy when constructing the LLM payload. Replay, friction reports, exported screenshots, and share-with-stakeholder workflows all show the clean rendered page — the agent still gets its scaffolding, but it stays out of human-visible surfaces.
+**Summary:** Saved the raw unmarked snapshot to disk; render the numbered SOM badges only on an in-memory copy when constructing the LLM payload. Replay, friction reports, exported screenshots, and share-with-stakeholder workflows all show the clean rendered page — the agent still gets its scaffolding, but it stays out of human-visible surfaces.
 
-**Why it matters:** SOM badges are agent scaffolding, not UX. They help the model hit small targets precisely; they create a small explanation cost for everyone else (*"the green numbered boxes aren't part of the actual page"*). When a user needs to discuss a run with a designer / PM / external reviewer — or wants to share a screenshot in a bug report — the marks are noise. Internally we can also frame this as the targeting strategy being part of Harness's secret sauce: the user shouldn't have to expose how the agent sees the world to talk about *what* it saw.
+**What landed:**
+- `WebDriver.screenshot(into:)` writes the unmarked PNG to disk; the marked copy is rendered in-memory and returned via the new `ScreenshotMetadata.markedImageData` field.
+- `RunCoordinator` substitutes those bytes for the disk PNG when building the LLM payload; everything else (replay, friction report, exports) keeps reading the clean disk artifact.
+- `lastMarks` cache for `tap_mark` dispatch stayed as-is.
+- iOS / macOS leave `markedImageData` nil today — the same split applies the moment they grow accessibility-tree probes (tracked under [Set-of-Mark targeting on iOS + macOS](#set-of-mark-targeting-on-ios--macos)).
+- Standard 14 §6 documents the new "no agent scaffolding on disk" invariant.
 
-**Sketch:**
-- Today: `WebDriver.screenshot(into:)` runs the JS probe → captures the raw `NSImage` → calls `drawMarks(...)` → writes the marked PNG to disk. The same marked PNG goes both to disk (replay) and to the agent (via `RunCoordinator` reading from disk + base64-encoding for the LLM payload).
-- Proposed: split the two paths.
-  - `screenshot(into:)` keeps writing the **unmarked** PNG to disk. `lastMarks` cache stays as-is for `tap_mark` dispatch.
-  - New `markedScreenshotData()` (or extend `ScreenshotMetadata` with a marked-image accessor) — on-demand, in-memory, runs `drawMarks` over the raw snapshot and returns JPEG/PNG bytes. Used only when the run-loop builds the LLM `LLMStepRequest.screenshotJPEG`.
-  - `RunCoordinator.execute` reads the disk PNG (unmarked) AND requests the marked version for the LLM. The agent sees marks; replay sees the page.
-- Per-platform note: iOS / macOS get this for free once they ship SOM via accessibility-tree probes (separate roadmap item) — the same split applies.
-- Replay UI: no change. The disk PNG is already what `RunReplayView` reads; it'll just look cleaner once it's the unmarked version.
-- Friction report screenshots: same — already use the disk PNG.
+**Deferred:** the optional Settings toggle "Show agent scaffolding in replay" + sidecar `step-NNN-marks.json` would let replay re-render marks on demand for debugging / agent-loop tuning. Not yet shipped — open if and when a debugging need surfaces.
 
-**Open questions:**
-- Should there be a Settings toggle to show marks in replay anyway (for debugging / agent-loop tuning)? Probably yes — a "Show agent scaffolding in replay" checkbox that re-renders marks on-the-fly from the cached `lastMarks` metadata stored alongside the disk PNG. Adds a small persistence step (write a `step-NNN-marks.json` next to each PNG) but keeps the replay flexible without mixing concerns.
-- Run-log schema: does the marks metadata need to land in JSONL? Probably no — it's per-step ephemera. A sidecar JSON next to each PNG is enough.
+**Related:** [`Harness/Platforms/Web/WebDriver.swift`](https://github.com/awizemann/harness/blob/main/Harness/Platforms/Web/WebDriver.swift), [`Harness/Platforms/UXDriving.swift`](https://github.com/awizemann/harness/blob/main/Harness/Platforms/UXDriving.swift), [`Harness/Domain/RunCoordinator.swift`](https://github.com/awizemann/harness/blob/main/Harness/Domain/RunCoordinator.swift), [`standards/14-run-logging-format.md`](https://github.com/awizemann/harness/blob/main/standards/14-run-logging-format.md).
 
-**Related:** [`Harness/Platforms/Web/WebDriver.swift`](https://github.com/awizemann/2/blob/main/Harness/Platforms/Web/WebDriver.swift) (current `screenshot(into:)` + `drawMarks`), [`Harness/Domain/RunCoordinator.swift`](https://github.com/awizemann/harness/blob/main/Harness/Domain/RunCoordinator.swift) (LLM payload construction), [Tool-Schema](Tool-Schema), [Run-Replay-Format](Run-Replay-Format).
+### Two-column layout for Persona + Credential on Compose Run
 
-### Two-column layout for Persona + Credential on Compose Run *(0.3.x point release)*
+**Status:** ✅ shipped (v0.3.1)
 
-**Status:** 📝 idea
+**Summary:** Persona and Credential sit side-by-side in Compose Run. They're conceptually the "who's running this?" pair; pairing them visually shortens the form and groups related choices.
 
-**Summary:** Place the Persona and Credential sections side-by-side in Compose Run rather than stacked. They're conceptually the "who's running this run" pair; pairing them visually shortens the form and groups related choices.
+**What landed:**
+- `GoalInputView.content(vm:)` now wraps `PersonaSection` + `CredentialSection` in a new `personaCredentialPair(vm:)` helper.
+- `ViewThatFits(in: .horizontal)` chooses between an HStack (equal-width, top-aligned) and a VStack fallback for narrow windows.
+- `CredentialSection` keeps self-hiding when `vm.credentials.isEmpty`; Persona's `.frame(maxWidth: .infinity)` lets it expand to fill the row in that case.
+- All within existing Theme tokens — no new design.
 
-**Why it matters:** Compose Run is one of the most-used surfaces. Today: name → target (platform-shaped) → Persona → Credential (when present) → Source (single-action vs chain) → Run mode → Advanced — five-plus stacked panels. The Persona / Credential pair both ask "who is this agent today?"; they read more naturally as a single row. Saves vertical scroll, especially on apps with credentials staged.
-
-**Sketch:**
-- `GoalInputView.content(vm:)` currently does `PersonaSection(vm: vm)` then `CredentialSection(vm: vm)` in the outer VStack. Wrap them in an `HStack` (or `ViewThatFits` for narrow-window fallback to vertical stack).
-- `CredentialSection` already self-hides when `vm.credentials.isEmpty`. In two-column layout, that means Persona expands to fill the row when no credentials are staged — handle naturally via `.frame(maxWidth: .infinity)` on each pane.
-- Visual: matching panel headers (`PanelContainer(title: "Persona")` and `PanelContainer(title: "Credential")`); equal-width columns; top-aligned so the Persona's longer body text doesn't drag the Credential picker down.
-- Stay within the existing token system (Theme.spacing, HFont, accent colors) — no new design.
-
-**Open questions:**
-- Width threshold for falling back to single column. Window minimum is 1200pt today; the form lives inside a column. Probably collapse below ~700pt available width.
-- The Persona section can grow tall (long persona text); the Credential picker is short. Top-align both? Or center-align so the Credential picker sits in the middle of the Persona's height? Top-align reads cleaner most of the time.
-- Should this layout extend to other section pairs (e.g., Mode + Model in Advanced)? Same logic could apply, but defer until a designer pass — easy to over-do horizontal grouping.
-
-**Related:** [`Harness/Features/GoalInput/Views/GoalInputView.swift`](https://github.com/awizemann/harness/blob/main/Harness/Features/GoalInput/Views/GoalInputView.swift) (`content(vm:)` + `PersonaSection` + `CredentialSection`), [`HarnessDesign/Primitives/PanelContainer.swift`](https://github.com/awizemann/harness/blob/main/HarnessDesign/Primitives/PanelContainer.swift), [Design-System](Design-System).
+**Related:** [`Harness/Features/GoalInput/Views/GoalInputView.swift`](https://github.com/awizemann/harness/blob/main/Harness/Features/GoalInput/Views/GoalInputView.swift), [Design-System](Design-System).
 
 ### Import GitHub issues as Actions
 
