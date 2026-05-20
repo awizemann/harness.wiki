@@ -34,6 +34,15 @@ RunCoordinator.run(_:) → AsyncThrowingStream<RunEvent>
   ④ writeMeta + RunHistoryStore.markCompleted   → runCompleted(outcome)
 ```
 
+## Web-specific scaffolding
+
+Web runs add two pieces on top of the universal loop, both implemented in `Harness/Platforms/Web/WebDriver.swift` and documented in [Web-Driver](Web-Driver):
+
+- **Set-of-Mark badges.** Every screenshot the LLM sees has numbered green pills floating above each interactive element (anchors, buttons, inputs, role=link / role=button / role=tab / role=menuitem, contenteditable, etc.). The agent calls `tap_mark(id)` instead of `tap(x, y)` — coordinate-emission failure on small vision models drops out entirely. Disk PNGs stay unmarked so replay surfaces don't show scaffolding.
+- **`awaitDOMSettled` gate.** The per-tool settle and the initial-load settle both wait for a `MutationObserver`-backed quietness window (`idleMs` of no DOM mutations, bounded by `minMs` floor and `maxMs` ceiling). Replaces fixed sleep timers that routinely captured SPAs mid-hydration.
+
+Together these two are what make local vision models (Qwen3-VL 8B, Gemma 4 Vision, Llama 3.2 Vision) usable on the web platform.
+
 ## The pieces in `AgentLoop`
 
 ### History compactor

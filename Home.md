@@ -22,12 +22,14 @@ This wiki is the dev reference for **where things live, why they work that way, 
 
 ### Per-service deep dives
 - [Simulator-Driver](Simulator-Driver) — `simctl` + WebDriverAgent specifics
+- [Web-Driver](Web-Driver) — `WKWebView` host, Set-of-Mark probe, DOM-quietness settle gate
 - [Xcode-Builder](Xcode-Builder) — `xcodebuild` flags + derived-data math
 - [Claude-Client](Claude-Client) — Anthropic SDK wrapper, prompt caching, history compactor
 - [Run-Logger](Run-Logger) — JSONL writer + screenshot dump
 
 ### Working in the codebase
 - [Build-and-Run](Build-and-Run) — prerequisites, `xcodebuild`, smoke tests
+- [HarnessCLI](HarnessCLI) — dev-time command-line driver for the web run path; iterate on prompts / models without rebuilding the Mac app
 - [Adding-a-Feature](Adding-a-Feature) — recipe for a new feature module
 - [Adding-a-Service](Adding-a-Service) — recipe for a new service
 - [Testing](Testing) — Swift Testing patterns specific to Harness

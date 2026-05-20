@@ -17,12 +17,14 @@
 
 **Services**
 - [Simulator-Driver](Simulator-Driver)
+- [Web-Driver](Web-Driver)
 - [Xcode-Builder](Xcode-Builder)
 - [Claude-Client](Claude-Client)
 - [Run-Logger](Run-Logger)
 
 **Working in the codebase**
 - [Build-and-Run](Build-and-Run)
+- [HarnessCLI](HarnessCLI)
 - [Adding-a-Feature](Adding-a-Feature)
 - [Adding-a-Service](Adding-a-Service)
 - [SwiftData-Migrations](SwiftData-Migrations)

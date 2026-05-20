@@ -26,6 +26,22 @@ tap(
 )
 ```
 
+### `tap_mark` *(web; iOS / macOS in [Roadmap](Roadmap))*
+
+Click an interactive element by its **Set-of-Mark badge id** from the current screenshot. The screenshot the model sees carries a small numbered green pill floating just above every focusable target — inputs, buttons, anchors (`<a href="...">`, including nav links), checkboxes, dropdowns, role=button / role=link / role=tab / role=menuitem / role=switch, and contenteditable regions. The agent picks the id from the badge of the element it wants to act on; the driver resolves to the element's CSS-pixel center and routes through the same click path as `tap`.
+
+**Strongly preferred over `tap(x, y)` whenever the target has a mark.** Coordinate-emission failure (model says "tap Articles" but the (x, y) lands on a neighbour nav link) is the dominant failure mode for sub-10B vision models. `tap_mark` eliminates the coordinate-rescale math entirely: the model picks a number, the driver knows the rect. Use `tap(x, y)` only for unmarked positions — scrolling targets, image-region taps, page-level positions where no interactive element exists.
+
+```
+tap_mark(
+  id: int,        // 1-based; refreshes every screenshot
+  observation: string,
+  intent: string
+)
+```
+
+Mark ids are 1-based, follow reading order (top-to-bottom, then left-to-right), and are **never reused across turns** — the agent always reads the current screenshot's badges. A stale id throws `WebDriverError.unknownMark(id:)` and the loop's retry hint surfaces the message to the model. See [Web-Driver](Web-Driver) for the probe selector, badge rendering, and dispatch path.
+
 ### `double_tap`
 
 Tap twice quickly at one point.
