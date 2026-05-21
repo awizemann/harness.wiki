@@ -43,9 +43,11 @@ When an idea graduates to 🛠 / ✅, mirror the move into `docs/ROADMAP.md` as 
 
 ### Set-of-Mark targeting on iOS + macOS
 
-**Status:** 📝 idea
+**Status:** ✅ shipped in v0.5.0 (2026-05-21)
 
 **Summary:** The web platform got numbered "Set-of-Mark" overlays on every interactive element so the agent can call `tap_mark(id)` instead of guessing pixel coordinates. iOS and macOS still rely on coordinate-only `tap(x, y)` and hit the same vision-targeting limits — small inputs, dense controls, and label-vs-input misses. Bring the same SOM scaffolding to both desktop and simulator.
+
+**What shipped:** iOS probe via WebDriverAgent's `/source?format=json` AX tree (parallel `actionableIOSRolesShort` + `Long` sets to cover WDA 12.x's mixed short/long role names; Cell label rollup walks up to 3 levels of StaticText/Image descendants and joins with " — "). macOS probe via `AXUIElementCreateApplication` walking the AX tree with bounded depth (24) and node cap (1500), filtered to actionable AX roles (`kAXButtonRole`, `kAXTextFieldRole`, `kAXLinkRole`, etc.). Coordinates convert from global screen → window-local by subtracting `windowOrigin`. Shared `MarkRenderer` at `Harness/Platforms/MarkRenderer.swift` is one annotation pipeline across iOS, macOS, and web. `tap_mark` added to the tool schema for all three platforms; cycle detector gained equivalence rules. Smart settle gates ride along — screenshot-stability dHash on iOS/macOS, MutationObserver with `requireChildListMutation` for SPA route transitions on web. See [iOS-Driver](iOS-Driver) and [macOS-Driver](macOS-Driver).
 
 **Why it matters:** The web release of SOM eliminated a whole class of "agent tapped just above the input" failures. iOS forms and macOS apps with dense control bars suffer the same imprecision; without SOM, every misclick burns a step + an LLM round-trip. SOM also makes runs more replayable — saved screenshots carry the same numbered scaffolding the agent saw, so a human reviewer can read the run by element identity rather than tracking shifting coordinates.
 
