@@ -6,6 +6,18 @@ Lives alongside `Harness` and `HarnessTests` as a third xcodegen target. Reuses 
 
 > **Status**: development-only. Not shipped to users — there's no Developer-ID signature, no notarisation, no install path. Builds locally from this repo.
 
+## Supported platforms
+
+Three platforms today, picked via `--platform`:
+
+| Platform | Required flags | What it drives |
+|---|---|---|
+| `web` *(default)* | `--url <URL>` | An off-screen `WKWebView` at `--viewport-width`×`--viewport-height` ([Web-Driver](Web-Driver)) |
+| `ios` | `--project-path <PATH>` `--scheme <NAME>` `--simulator-udid <UDID>` | Xcode-builds the project + boots the simulator + installs/launches + opens a WebDriverAgent session ([iOS-Driver](iOS-Driver)) |
+| `macos` | `--app-path <PATH>` | Launches the `.app` and drives it via CGEvent + AX ([macOS-Driver](macOS-Driver)) |
+
+iOS UDIDs come from `xcrun simctl list devices --json` or from the GUI app's Application detail screen. macOS runs pre-flight Screen Recording + Accessibility checks; the first run pops the system dialogs once (CLI binary is signed separately from the GUI, so its grants are independent).
+
 ## Why this exists
 
 The inner loop for any web/agent change used to be: edit code → rebuild the .app (30-60s) → click through Compose Run → wait for cold-start → watch the simulator → paste Mac Console + Ollama logs into chat → infer what happened. Iterating on a single bug (web click dispatch, screenshot capture, page-load settling, model context-window) took five or six round-trips, and the agent driving the work couldn't observe most of it.

@@ -26,7 +26,7 @@ tap(
 )
 ```
 
-### `tap_mark` *(web; iOS / macOS in [Roadmap](Roadmap))*
+### `tap_mark` *(web, iOS, macOS)*
 
 Click an interactive element by its **Set-of-Mark badge id** from the current screenshot. The screenshot the model sees carries a small numbered green pill floating just above every focusable target — inputs, buttons, anchors (`<a href="...">`, including nav links), checkboxes, dropdowns, role=button / role=link / role=tab / role=menuitem / role=switch, and contenteditable regions. The agent picks the id from the badge of the element it wants to act on; the driver resolves to the element's CSS-pixel center and routes through the same click path as `tap`.
 
@@ -40,7 +40,12 @@ tap_mark(
 )
 ```
 
-Mark ids are 1-based, follow reading order (top-to-bottom, then left-to-right), and are **never reused across turns** — the agent always reads the current screenshot's badges. A stale id throws `WebDriverError.unknownMark(id:)` and the loop's retry hint surfaces the message to the model. See [Web-Driver](Web-Driver) for the probe selector, badge rendering, and dispatch path.
+Mark ids are 1-based, follow reading order (top-to-bottom, then left-to-right), and are **never reused across turns** — the agent always reads the current screenshot's badges. A stale id throws a driver-specific `unknownMark(id:)` error and the loop's retry hint surfaces the message to the model.
+
+Per-platform probe details:
+- **Web** — `getBoundingClientRect()` + shadow-root walk on every focusable element ([Web-Driver](Web-Driver)).
+- **iOS** — WebDriverAgent's `/source?format=json` AX tree, filtered to actionable XCUI roles. Child `StaticText` rolls up into the cell's label so a server-list row reads as `"server.rack — 127.0.0.1 — alanwizemann@127.0.0.1"` instead of `""` ([iOS-Driver](iOS-Driver)).
+- **macOS** — `AXUIElementCopyAttributeValue` on the focused window, filtered to actionable AX roles. Coordinate conversion subtracts the window origin to produce window-local point space ([macOS-Driver](macOS-Driver)).
 
 ### `double_tap`
 

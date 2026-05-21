@@ -34,14 +34,20 @@ RunCoordinator.run(_:) → AsyncThrowingStream<RunEvent>
   ④ writeMeta + RunHistoryStore.markCompleted   → runCompleted(outcome)
 ```
 
-## Web-specific scaffolding
+## Platform scaffolding
 
-Web runs add two pieces on top of the universal loop, both implemented in `Harness/Platforms/Web/WebDriver.swift` and documented in [Web-Driver](Web-Driver):
+Every platform driver layers two pieces on top of the universal loop. Same agent-facing contract; per-platform implementations:
 
-- **Set-of-Mark badges.** Every screenshot the LLM sees has numbered green pills floating above each interactive element (anchors, buttons, inputs, role=link / role=button / role=tab / role=menuitem, contenteditable, etc.). The agent calls `tap_mark(id)` instead of `tap(x, y)` — coordinate-emission failure on small vision models drops out entirely. Disk PNGs stay unmarked so replay surfaces don't show scaffolding.
-- **`awaitDOMSettled` gate.** The per-tool settle and the initial-load settle both wait for a `MutationObserver`-backed quietness window (`idleMs` of no DOM mutations, bounded by `minMs` floor and `maxMs` ceiling). Replaces fixed sleep timers that routinely captured SPAs mid-hydration.
+- **Set-of-Mark badges.** Every screenshot the LLM sees has numbered green pills floating above each interactive element. The agent calls `tap_mark(id)` instead of `tap(x, y)` — coordinate-emission failure on small vision models drops out entirely. Disk PNGs stay unmarked so replay surfaces don't show scaffolding.
+- **Smart settle gate.** Replaces fixed sleep timers that routinely captured pages / windows mid-render or mid-animation.
 
-Together these two are what make local vision models (Qwen3-VL 8B, Gemma 4 Vision, Llama 3.2 Vision) usable on the web platform.
+| Platform | Mark probe | Settle gate | Doc |
+|---|---|---|---|
+| Web | JS `querySelectorAll` walk piercing shadow roots; anchors, buttons, role=*, contenteditable, etc. | `MutationObserver` quietness, with a `childList`-mutation requirement for SPA route transitions. | [Web-Driver](Web-Driver) |
+| iOS | WebDriverAgent's `/source?format=json` AX tree; actionable XCUI roles; `StaticText` rolls up into cell labels. | Screenshot dHash stability via `simctl io screenshot` polling. | [iOS-Driver](iOS-Driver) |
+| macOS | `AXUIElementCopyAttributeValue` walk of the focused window; actionable AX roles; window-local point space. | Screenshot dHash stability via `CGWindowListCreateImage` polling. | [macOS-Driver](macOS-Driver) |
+
+Together these are what make local vision models (Qwen3-VL 8B, Gemma 4 Vision, Llama 3.2 Vision) usable across all three platforms.
 
 ## The pieces in `AgentLoop`
 
